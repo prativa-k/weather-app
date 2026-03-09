@@ -1,84 +1,81 @@
 import { useState, useEffect } from "react";
-
 import { MainCard } from "../components/MainCard";
-import { ContentBox } from "../components/ContentBox";
-import { Header } from "../components/Header";
-import { DateAndTime } from "../components/DateAndTime";
-import { Search } from "../components/Search";
 import { MetricsBox } from "../components/MetricsBox";
-import { UnitSwitch } from "../components/UnitSwitch";
 import { LoadingScreen } from "../components/LoadingScreen";
-import { ErrorScreen } from "../components/ErrorScreen";
-
 import styles from "../styles/Home.module.css";
 
-export const App = () => {
-  const [cityInput, setCityInput] = useState("Riga");
-  const [triggerFetch, setTriggerFetch] = useState(true);
-  const [weatherData, setWeatherData] = useState();
+export default function App() {
+  // Setting up my "state" to hold the weather data and the choice between C or F
+  const [weatherData, setWeatherData] = useState(null);
   const [unitSystem, setUnitSystem] = useState("metric");
 
+  // This function goes and gets the fresh weather data from my API folder
+  const fetchWeather = async () => {
+    try {
+      // I use my own internal /api/data route so I don't expose keys or complex URLs here
+      const response = await fetch("/api/data");
+      const data = await response.json();
+      
+      // Save the result into my state so the screen updates
+      setWeatherData(data);
+      
+      // Just a little log to make sure it's working in the background
+      console.log("Weather updated at: " + new Date().toLocaleTimeString());
+    } catch (error) {
+      console.error("Oops, something went wrong with the fetch:", error);
+    }
+  };
+
+  // This part runs once when the app starts up
   useEffect(() => {
-    const getData = async () => {
-      const res = await fetch("api/data", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ cityInput }),
-      });
-      const data = await res.json();
-      setWeatherData({ ...data });
-      setCityInput("");
-    };
-    getData();
-  }, [triggerFetch]);
+    // Get the weather immediately
+    fetchWeather();
 
-  const changeSystem = () =>
-    unitSystem == "metric"
-      ? setUnitSystem("imperial")
-      : setUnitSystem("metric");
+    // Set an interval to refresh every hour so the bus station screen stays current
+    const hourlyInterval = setInterval(() => {
+      fetchWeather();
+    }, 3600000); 
 
-  return weatherData && !weatherData.message ? (
+    // Important: Stop the timer if the page closes so it doesn't waste memory
+    return () => clearInterval(hourlyInterval);
+  }, []);
+
+  // Simple function to flip between Celsius and Fahrenheit
+  const changeSystem = () => {
+    setUnitSystem((prev) => (prev === "metric" ? "imperial" : "metric"));
+  };
+
+  // If the data isn't ready yet, show my loading screen instead of a blank page
+  if (!weatherData || !weatherData.sys) {
+    return <LoadingScreen />;
+  }
+
+  return (
     <div className={styles.wrapper}>
-      <MainCard
-        city={weatherData.name}
-        country={weatherData.sys.country}
-        description={weatherData.weather[0].description}
-        iconName={weatherData.weather[0].icon}
-        unitSystem={unitSystem}
-        weatherData={weatherData}
-      />
-      <ContentBox>
-        <Header>
-          <DateAndTime weatherData={weatherData} unitSystem={unitSystem} />
-          <Search
-            placeHolder="Search a city..."
-            value={cityInput}
-            onFocus={(e) => {
-              e.target.value = "";
-              e.target.placeholder = "";
-            }}
-            onChange={(e) => setCityInput(e.target.value)}
-            onKeyDown={(e) => {
-              e.keyCode === 13 && setTriggerFetch(!triggerFetch);
-              e.target.placeholder = "Search a city...";
-            }}
-          />
-        </Header>
-        <MetricsBox weatherData={weatherData} unitSystem={unitSystem} />
-        <UnitSwitch onClick={changeSystem} unitSystem={unitSystem} />
-      </ContentBox>
-    </div>
-  ) : weatherData && weatherData.message ? (
-    <ErrorScreen errorMessage="City not found, try again!">
-      <Search
-        onFocus={(e) => (e.target.value = "")}
-        onChange={(e) => setCityInput(e.target.value)}
-        onKeyDown={(e) => e.keyCode === 13 && setTriggerFetch(!triggerFetch)}
-      />
-    </ErrorScreen>
-  ) : (
-    <LoadingScreen loadingMessage="Loading data..." />
-  );
-};
+      <div className={styles.container}>
+        
+        {/* Putting the toggle button at the top so it's easy to find on a phone */}
+        <button className={styles.toggleBtn} onClick={changeSystem}>
+          {unitSystem === "metric" ? "Afficher en °F" : "Afficher en °C"}
+        </button>
 
-export default App;
+        {/* The main top card with the big temperature and city name */}
+        <MainCard
+          city={weatherData.name}
+          country={weatherData.sys.country}
+          description={weatherData.weather[0].description}
+          iconName={weatherData.weather[0].icon}
+          unitSystem={unitSystem}
+          weatherData={weatherData}
+        />
+
+        {/* The bottom box with the smaller details like humidity and wind */}
+        <MetricsBox 
+          weatherData={weatherData} 
+          unitSystem={unitSystem} 
+        />
+        
+      </div>
+    </div>
+  );
+}

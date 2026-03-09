@@ -1,4 +1,6 @@
 .wrapper {
-  background-color: rgb(247, 247, 247);
-  padding: 30px;
+  /* I set this to transparent so the white from the card shows through */
+  background-color: transparent !important;
+  padding: 0 !important;
+  width: 100%;
 }

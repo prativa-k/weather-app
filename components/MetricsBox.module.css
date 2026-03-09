@@ -1,18 +1,25 @@
+/* I'm using a grid with 3 columns to save a lot of vertical space */
 .wrapper {
   display: grid;
-  grid-template-columns: 1fr 1fr 1fr;
-  gap: 20px;
-  margin-bottom: 20px;
+  grid-template-columns: repeat(3, 1fr); 
+  gap: 10px;
+  width: 100%;
+  background: transparent !important;
+  /* Just a simple line to separate the top from the bottom metrics */
+  border-top: 1px solid #f0f0f0; 
+  padding-top: 15px;
+  margin-top: 5px;
 }
 
-@media only screen and (max-width: 600px) {
-  .wrapper {
-    grid-template-columns: 1fr 1fr;
-  }
+/* Small icons need to stay small so they don't push the card down */
+.wrapper img {
+  width: 25px !important;
+  height: 25px !important;
 }
 
-@media only screen and (max-width: 475px) {
+/* If the phone is really skinny, I reduce the gap a little bit more */
+@media (max-width: 380px) {
   .wrapper {
-    grid-template-columns: 1fr;
+    gap: 5px;
   }
 }

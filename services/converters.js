@@ -32,10 +32,23 @@ export const degToCompass = (num) => {
   return arr[val % 16];
 };
 
-export const unixToLocalTime = (unixSeconds, timezone) => {
-  let time = new Date((unixSeconds + timezone) * 1000)
-    .toISOString()
-    .match(/(\d{2}:\d{2})/)[0];
+export const unixToLocalTime = (unixSeconds, timezoneAdustment = 0) => {
+  // 1. Check if we actually have a number to work with
+  if (unixSeconds === undefined || unixSeconds === null || isNaN(unixSeconds)) {
+    return "00:00";
+  }
 
+  // 2. Create the date object
+  const date = new Date((unixSeconds + timezoneAdustment) * 1000);
+
+  // 3. Final safety check: if the date is still invalid, don't crash the app
+  if (isNaN(date.getTime())) {
+    return "00:00";
+  }
+
+  // 4. Extract the time (HH:MM)
+  let time = date.toISOString().match(/(\d{2}:\d{2})/)[0];
+
+  // 5. Remove leading zero if necessary (e.g., 08:30 -> 8:30)
   return time.startsWith("0") ? time.substring(1) : time;
 };
